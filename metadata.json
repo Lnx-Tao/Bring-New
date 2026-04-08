@@ -1,0 +1,5 @@
+{
+  "name": "Return Player Event Demo",
+  "description": "A demo for a return player event with active and new player roles, rewards, and debug tools.",
+  "requestFramePermissions": []
+}
