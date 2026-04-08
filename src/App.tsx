@@ -129,9 +129,9 @@ export default function App() {
   };
 
   const claimActiveShareReward = () => {
-    if (!activeState.shareRewardClaimed) {
+    if (activeState.hasShared && !activeState.shareRewardClaimed) {
       setInventory(prev => ({ ...prev, blueCoins: prev.blueCoins + 1 }));
-      setActiveState(prev => ({ ...prev, shareRewardClaimed: true, hasShared: true }));
+      setActiveState(prev => ({ ...prev, shareRewardClaimed: true }));
     }
   };
 
@@ -185,6 +185,8 @@ export default function App() {
   };
 
   const claimNewLoginReward = (day: 3 | 5 | 7) => {
+    if (!newState.boundActivePlayerCode) return;
+
     if (day === 3 && newState.loginDays >= 3 && !newState.claimedRewards.day3) {
       setInventory(prev => ({ ...prev, vouchers: prev.vouchers + 1 }));
       setNewState(prev => ({ ...prev, claimedRewards: { ...prev.claimedRewards, day3: true } }));
@@ -208,17 +210,31 @@ export default function App() {
             <p className="text-sm text-blue-800 font-medium mb-1">我的邀请码: <span className="text-xl font-black tracking-wider">{activeState.inviteCode}</span></p>
             <p className="text-xs text-blue-600">首次分享可获得 1 个蓝币</p>
           </div>
-          <button 
-            onClick={claimActiveShareReward}
-            disabled={activeState.shareRewardClaimed}
-            className={`px-6 py-2 rounded-lg font-medium transition-colors whitespace-nowrap ${
-              activeState.shareRewardClaimed 
-                ? 'bg-slate-200 text-slate-400 cursor-not-allowed' 
-                : 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm'
-            }`}
-          >
-            {activeState.shareRewardClaimed ? '已分享并领取' : '分享邀请码'}
-          </button>
+          <div className="flex gap-2">
+            <button 
+              onClick={() => {
+                if (!activeState.hasShared) {
+                  setActiveState(prev => ({ ...prev, hasShared: true }));
+                }
+              }}
+              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors whitespace-nowrap shadow-sm"
+            >
+              分享邀请码
+            </button>
+            <button 
+              onClick={claimActiveShareReward}
+              disabled={!activeState.hasShared || activeState.shareRewardClaimed}
+              className={`px-4 py-2 rounded-lg font-medium transition-colors whitespace-nowrap ${
+                activeState.shareRewardClaimed 
+                  ? 'bg-slate-200 text-slate-400 cursor-not-allowed' 
+                  : activeState.hasShared
+                    ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-sm'
+                    : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+              }`}
+            >
+              {activeState.shareRewardClaimed ? '已领取' : '领取奖励'}
+            </button>
+          </div>
         </div>
       </section>
 
@@ -362,9 +378,14 @@ export default function App() {
           <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
             <Calendar className="w-5 h-5 text-amber-500" /> 累计登录奖励
           </h2>
-          <span className="text-sm text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
-            当前累计: <span className="font-bold text-amber-600">{newState.loginDays}</span> 天
-          </span>
+          <div className="flex items-center gap-3">
+            {!newState.boundActivePlayerCode && (
+              <span className="text-xs text-red-500 font-medium">需先绑定邀请码才可领取</span>
+            )}
+            <span className="text-sm text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
+              当前累计: <span className="font-bold text-amber-600">{newState.loginDays}</span> 天
+            </span>
+          </div>
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -372,7 +393,7 @@ export default function App() {
             title="登录 3 天" 
             icon={<Ticket className="w-8 h-8 text-green-500" />} 
             rewardName="兑换券 x1"
-            canClaim={newState.loginDays >= 3 && !newState.claimedRewards.day3}
+            canClaim={newState.loginDays >= 3 && !newState.claimedRewards.day3 && !!newState.boundActivePlayerCode}
             isClaimed={newState.claimedRewards.day3}
             onClaim={() => claimNewLoginReward(3)}
           />
@@ -380,7 +401,7 @@ export default function App() {
             title="登录 5 天" 
             icon={<Coins className="w-8 h-8 text-blue-500" />} 
             rewardName="蓝币 x1"
-            canClaim={newState.loginDays >= 5 && !newState.claimedRewards.day5}
+            canClaim={newState.loginDays >= 5 && !newState.claimedRewards.day5 && !!newState.boundActivePlayerCode}
             isClaimed={newState.claimedRewards.day5}
             onClaim={() => claimNewLoginReward(5)}
           />
@@ -388,7 +409,7 @@ export default function App() {
             title="登录 7 天" 
             icon={<Fish className="w-8 h-8 text-orange-500" />} 
             rewardName="小鱼干 x1"
-            canClaim={newState.loginDays >= 7 && !newState.claimedRewards.day7}
+            canClaim={newState.loginDays >= 7 && !newState.claimedRewards.day7 && !!newState.boundActivePlayerCode}
             isClaimed={newState.claimedRewards.day7}
             onClaim={() => claimNewLoginReward(7)}
           />
